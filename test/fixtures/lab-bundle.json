@@ -1,0 +1,85 @@
+{
+  "resourceType": "Bundle",
+  "id": "synthetic-lab-bundle-1",
+  "type": "searchset",
+  "entry": [
+    {
+      "fullUrl": "https://provider.example/fhir/Observation/synthetic-albumin-1",
+      "resource": {
+        "resourceType": "Observation",
+        "id": "synthetic-albumin-1",
+        "meta": {
+          "profile": [
+            "http://nictiz.nl/fhir/StructureDefinition/zib-LaboratoryTestResult-Observation"
+          ]
+        },
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://snomed.info/sct",
+                "code": "49581000146104",
+                "display": "bevinding betreffende laboratoriumonderzoek"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "14957-5",
+              "display": "Albumine [massa/volume] in urine"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/synthetic-patient-1"
+        },
+        "effectiveDateTime": "2026-09-01",
+        "valueQuantity": {
+          "value": 35,
+          "unit": "mg/l",
+          "system": "http://unitsofmeasure.org",
+          "code": "mg/L"
+        },
+        "interpretation": {
+          "coding": [
+            {
+              "system": "http://snomed.info/sct",
+              "code": "281302008",
+              "display": "Boven referentiewaarde"
+            }
+          ]
+        },
+        "referenceRange": [
+          {
+            "low": {
+              "value": 0,
+              "unit": "mg/l",
+              "system": "http://unitsofmeasure.org",
+              "code": "mg/L"
+            },
+            "high": {
+              "value": 20,
+              "unit": "mg/l",
+              "system": "http://unitsofmeasure.org",
+              "code": "mg/L"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "https://provider.example/fhir/Basic/synthetic-unknown-1",
+      "resource": {
+        "resourceType": "Basic",
+        "id": "synthetic-unknown-1",
+        "code": {
+          "text": "A resource the package does not know"
+        }
+      }
+    }
+  ]
+}
