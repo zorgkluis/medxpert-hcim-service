@@ -186,3 +186,26 @@ test('contract: the health route answers ok', async () => {
     assert.equal(res.status, 200);
     assert.deepEqual(await res.json(), { status: 'ok' });
 });
+
+test('contract: a query string does not change the route', async () => {
+    const res = await fetch(`${base}/health?probe=liveness`);
+    assert.equal(res.status, 200);
+    assert.deepEqual(await res.json(), { status: 'ok' });
+});
+
+test('SRS E73: every display value in the schema is text, also for a value with many digits', async () => {
+    const precise = structuredClone(bundle);
+    precise.entry[0].resource.valueQuantity.value = 12345678901234567890.123;
+    const body = await (await postSchemas({ fhirVersion: 'R3', bundle: precise })).json();
+    const values = [];
+    const walk = (n) => {
+        if (Array.isArray(n)) n.forEach(walk);
+        else if (n && typeof n === 'object') {
+            if (n.value && typeof n.value === 'object' && 'display' in n.value) values.push(n.value.display);
+            Object.values(n).forEach(walk);
+        }
+    };
+    walk([body.items[0].summary, body.items[0].detail]);
+    assert.ok(values.length > 0);
+    for (const v of values) assert.equal(typeof v, 'string', JSON.stringify(v));
+});

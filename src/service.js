@@ -60,17 +60,20 @@ function readBody(req) {
         let size = 0;
         let tooLarge = false;
         req.on('data', (chunk) => {
+            if (tooLarge) return;
             size += chunk.length;
             if (size > MAX_BODY_BYTES) {
+                // Answer at once instead of reading the rest of the stream.
                 tooLarge = true;
                 chunks.length = 0;
+                req.pause();
+                reject(new RequestError(413, 'too_large'));
                 return;
             }
-            if (!tooLarge) chunks.push(chunk);
+            chunks.push(chunk);
         });
         req.on('end', () => {
-            if (tooLarge) reject(new RequestError(413, 'too_large'));
-            else resolve(Buffer.concat(chunks).toString('utf8'));
+            if (!tooLarge) resolve(Buffer.concat(chunks).toString('utf8'));
         });
         req.on('error', reject);
     });
@@ -129,10 +132,12 @@ function describe(error) {
     return `${error?.name ?? 'Error'} in @minvws/mgo-hcim`;
 }
 
-function send(res, status, body) {
+function send(res, status, body, { close = false } = {}) {
     const text = JSON.stringify(body);
-    res.writeHead(status, { 'content-type': 'application/json', 'content-length': Buffer.byteLength(text) });
-    res.end(text);
+    const headers = { 'content-type': 'application/json', 'content-length': Buffer.byteLength(text) };
+    if (close) headers.connection = 'close';
+    res.writeHead(status, headers);
+    res.end(text, () => { if (close) res.req.destroy(); });
 }
 
 export function createServer({ log = DEFAULT_LOG } = {}) {
@@ -140,9 +145,10 @@ export function createServer({ log = DEFAULT_LOG } = {}) {
 
     return http.createServer(async (req, res) => {
         try {
-            if (req.method === 'GET' && req.url === '/health') return send(res, 200, { status: 'ok' });
-            if (req.method === 'GET' && req.url === '/v1/version') return send(res, 200, { packages });
-            if (req.method !== 'POST' || req.url !== '/v1/schemas') return send(res, 404, { error: 'not_found' });
+            const path = new URL(req.url, 'http://service').pathname;
+            if (req.method === 'GET' && path === '/health') return send(res, 200, { status: 'ok' });
+            if (req.method === 'GET' && path === '/v1/version') return send(res, 200, { packages });
+            if (req.method !== 'POST' || path !== '/v1/schemas') return send(res, 404, { error: 'not_found' });
 
             const { bundle, fhirVersion } = parseRequest(await readBody(req));
             const items = makeSchemas(bundle, fhirVersion);
@@ -153,7 +159,7 @@ export function createServer({ log = DEFAULT_LOG } = {}) {
         } catch (error) {
             if (error instanceof RequestError) {
                 log.warn('request refused', { code: error.code });
-                return send(res, error.status, { error: error.code });
+                return send(res, error.status, { error: error.code }, { close: error.status === 413 });
             }
             log.error('unexpected error', { kind: error?.name ?? 'Error' });
             return send(res, 500, { error: 'internal' });
