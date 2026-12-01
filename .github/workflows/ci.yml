@@ -1,0 +1,25 @@
+# The pipeline of the processing service (story PGO-61, piece 1).
+# Builds the image from the Dockerfile and runs the tests inside it, so what is
+# tested is what will run (SRS E73, SRS E100). Actions are pinned on a commit.
+
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Tests inside the image
+        run: docker build --target test --tag medxpert-hcim-service:test .
+
+      - name: The service image builds
+        run: docker build --tag medxpert-hcim-service:ci .
