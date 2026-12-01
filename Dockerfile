@@ -11,7 +11,7 @@
 
 FROM docker.io/library/node:22.21.1-alpine3.22@sha256:b2358485e3e33bc3a33114d2b1bdb18cdbe4df01bd2b257198eb51beb1f026c5 AS base
 # The package formats a time in the time zone of the process. Users of the PGO
-# read Dutch time, with summer and winter time (SRS E162); Node carries its own
+# read Dutch time, with summer and winter time (SRS E195); Node carries its own
 # time zone data (ICU), so nothing else is needed in the image. Set here, in
 # the base stage, so the tests run with it too.
 ENV TZ=Europe/Amsterdam
