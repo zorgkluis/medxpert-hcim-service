@@ -55,11 +55,21 @@ function postSchemas(body) {
     });
 }
 
-test('SRS E164: the answer names the package and its exact version', async () => {
+const EXPECTED_PACKAGES = [
+    { name: '@minvws/mgo-fhir', version: '0.1.3' },
+    { name: '@minvws/mgo-hcim', version: EXPECTED_HCIM_VERSION },
+    { name: '@minvws/mgo-hcim-parse', version: '0.1.3' },
+    { name: '@minvws/mgo-hcim-ui', version: '0.1.3' },
+    { name: '@minvws/mgo-intl', version: '0.1.3' },
+    { name: '@minvws/mgo-logging', version: '0.1.2' },
+    { name: '@minvws/mgo-utils', version: '0.1.4' },
+];
+
+test('SRS E164: the answer names all seven packages of the ministry with their exact versions', async () => {
     const res = await postSchemas({ fhirVersion: 'R3', bundle });
     assert.equal(res.status, 200);
     const body = await res.json();
-    assert.deepEqual(body.package, { name: '@minvws/mgo-hcim', version: EXPECTED_HCIM_VERSION });
+    assert.deepEqual(body.packages, EXPECTED_PACKAGES);
 });
 
 test('SRS E162: every entry of the bundle has one item, in the same order', async () => {
@@ -144,16 +154,7 @@ test('SRS E72, SRS E100: the version route names every package of the ministry w
     const res = await fetch(`${base}/v1/version`);
     assert.equal(res.status, 200);
     const { packages } = await res.json();
-    const names = packages.map((p) => p.name).sort();
-    assert.deepEqual(names, [
-        '@minvws/mgo-fhir',
-        '@minvws/mgo-hcim',
-        '@minvws/mgo-hcim-parse',
-        '@minvws/mgo-hcim-ui',
-        '@minvws/mgo-intl',
-        '@minvws/mgo-logging',
-        '@minvws/mgo-utils',
-    ]);
+    assert.deepEqual(packages.map((p) => p.name), EXPECTED_PACKAGES.map((p) => p.name));
     for (const p of packages) {
         const installed = JSON.parse(
             readFileSync(new URL(`../node_modules/${p.name}/package.json`, import.meta.url), 'utf8'),

@@ -10,7 +10,7 @@
   },
   "scripts": {
     "start": "node src/main.js",
-    "test": "node --test test/"
+    "test": "node --test test/test_*.js"
   },
   "dependencies": {
     "@minvws/mgo-hcim": "0.1.3"
