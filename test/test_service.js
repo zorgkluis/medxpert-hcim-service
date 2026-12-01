@@ -14,6 +14,8 @@
 //           known, for the register of components.
 // SRS E162  nothing is dropped silently: an entry the package cannot process
 //           still has an item in the answer.
+// SRS E195  a time is shown in Dutch time, with the summer or winter time
+//           that applied on that date.
 //
 // No real personal data: the bundle in test/fixtures is made up for these
 // tests and is not taken from any test set of a third party.
@@ -210,7 +212,7 @@ test('SRS E73: every display value in the schema is text, also for a value with 
     for (const v of values) assert.equal(typeof v, 'string', JSON.stringify(v));
 });
 
-// SRS E162: a time is shown as the source gives it, in Dutch time, in summer
+// SRS E195: a time is shown in Dutch time, in summer
 // and in winter and on the two days the clock changes. The package formats a
 // time in the time zone of the process; the image sets Europe/Amsterdam. Until
 // 1 December 2026 the image ran on UTC, and 10:00 in summer showed as 08:00.
@@ -237,7 +239,7 @@ function measurementAt(id, when) {
     };
 }
 
-test('SRS E162: a time is shown in Dutch time, in summer, in winter and when the clock changes', async () => {
+test('SRS E195: a time is shown in Dutch time, in summer, in winter and when the clock changes', async () => {
     const times = { resourceType: 'Bundle', type: 'searchset', entry: TIMES.map(([when], i) => measurementAt(`synthetic-time-${i}`, when)) };
     const body = await (await postSchemas({ fhirVersion: 'R3', bundle: times })).json();
     const shown = (n, out = []) => {
