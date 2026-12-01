@@ -16,6 +16,10 @@ Drie ingangen: `POST /v1/schemas`, `GET /v1/version` en `GET /health`. De afspra
 
 `@minvws/mgo-hcim` staat op 0.1.3. De pakketten die het meeneemt staan met `overrides` in `package.json` vast op de set die bij 0.1.3 hoort, en het lockbestand bewaakt dat; een test faalt zodra er een andere versie in staat.
 
+## Tijdzone
+
+Het pakket zet een tijd om in de tijdzone van het proces. Het image draait daarom op `TZ=Europe/Amsterdam`, zodat een tijd in Nederlandse tijd verschijnt, met zomer- en wintertijd; Node heeft de gegevens over de tijdzones zelf aan boord. Een test op zomertijd, wintertijd en de twee dagen waarop de klok verspringt draait in het image zelf. Versie 0.1.0 draaide op UTC: een tijd van 10:00 in de zomer verscheen daar als 08:00. Wie de dienst buiten het image draait, zet `TZ` zelf; `npm test` doet dat al.
+
 ## Draaien en testen
 
 ```bash

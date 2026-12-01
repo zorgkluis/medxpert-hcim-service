@@ -209,3 +209,49 @@ test('SRS E73: every display value in the schema is text, also for a value with 
     assert.ok(values.length > 0);
     for (const v of values) assert.equal(typeof v, 'string', JSON.stringify(v));
 });
+
+// SRS E162: a time is shown as the source gives it, in Dutch time, in summer
+// and in winter and on the two days the clock changes. The package formats a
+// time in the time zone of the process; the image sets Europe/Amsterdam. Until
+// 1 December 2026 the image ran on UTC, and 10:00 in summer showed as 08:00.
+const TIMES = [
+    ['2026-07-15T10:00:00+02:00', '15 juli 2026 om 10:00', 'GMT+2'],
+    ['2026-01-15T10:00:00+01:00', '15 januari 2026 om 10:00', 'GMT+1'],
+    ['2026-03-29T01:30:00+01:00', '29 maart 2026 om 01:30', 'GMT+1'],
+    ['2026-03-29T03:30:00+02:00', '29 maart 2026 om 03:30', 'GMT+2'],
+    ['2026-10-25T02:30:00+02:00', '25 oktober 2026 om 02:30', 'GMT+2'],
+    ['2026-10-25T02:30:00+01:00', '25 oktober 2026 om 02:30', 'GMT+1'],
+    ['2026-07-15T08:00:00Z', '15 juli 2026 om 10:00', 'GMT+2'],
+];
+
+function measurementAt(id, when) {
+    return {
+        resource: {
+            resourceType: 'Observation', id,
+            meta: { profile: ['http://nictiz.nl/fhir/StructureDefinition/zib-BodyWeight'] },
+            status: 'final',
+            code: { coding: [{ system: 'http://loinc.org', code: '29463-7' }] },
+            effectiveDateTime: when,
+            valueQuantity: { value: 70, unit: 'kg', system: 'http://unitsofmeasure.org', code: 'kg' },
+        },
+    };
+}
+
+test('SRS E162: a time is shown in Dutch time, in summer, in winter and when the clock changes', async () => {
+    const times = { resourceType: 'Bundle', type: 'searchset', entry: TIMES.map(([when], i) => measurementAt(`synthetic-time-${i}`, when)) };
+    const body = await (await postSchemas({ fhirVersion: 'R3', bundle: times })).json();
+    const shown = (n, out = []) => {
+        if (Array.isArray(n)) n.forEach((c) => shown(c, out));
+        else if (n && typeof n === 'object') {
+            if (n.value && typeof n.value === 'object' && typeof n.value.display === 'string') out.push(n.value.display);
+            Object.values(n).forEach((c) => shown(c, out));
+        }
+        return out;
+    };
+    TIMES.forEach(([when, summary, offset], i) => {
+        const item = body.items[i];
+        assert.equal(item.outcome, 'ok', when);
+        assert.ok(shown(item.summary).includes(summary), `${when}: summary ${JSON.stringify(shown(item.summary))}`);
+        assert.ok(shown(item.detail).includes(`${summary}:00 ${offset}`), `${when}: detail ${JSON.stringify(shown(item.detail))}`);
+    });
+});
