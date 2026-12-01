@@ -20,6 +20,11 @@ COPY test ./test
 RUN node --test test/test_*.js
 
 FROM base
+# Links the published image to its public repository, so it carries the
+# visibility and the licence of that repository.
+LABEL org.opencontainers.image.source="https://github.com/zorgkluis/medxpert-hcim-service" \
+      org.opencontainers.image.licenses="EUPL-1.2" \
+      org.opencontainers.image.description="Processing service of the medxpert PGO around @minvws/mgo-hcim"
 ENV NODE_ENV=production PORT=8080
 USER node
 EXPOSE 8080
