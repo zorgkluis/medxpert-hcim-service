@@ -1,0 +1,47 @@
+# Publishes the image of the processing service to ghcr.io (decision Marcel van
+# Loosbroek, 1 December 2026), on a version tag only, such as v0.1.0.
+#
+# The tag must match the version in package.json. The tests run inside the
+# image first; only an image whose tests passed is pushed. The digest that is
+# printed at the end is what deploy/compose in zorgkluis/medxpert-pgo pins
+# (SRS E100). No third party actions: the docker command line only.
+
+name: publish
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: The tag matches package.json
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "tag $GITHUB_REF_NAME does not match package.json version $version"; exit 1
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      - name: Tests inside the image
+        run: docker build --target test --tag medxpert-hcim-service:test .
+
+      - name: Build and push
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          image=ghcr.io/zorgkluis/medxpert-hcim-service:$VERSION
+          echo "$TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          docker build --tag "$image" .
+          docker push "$image"
+          digest=$(docker image inspect "$image" --format '{{index .RepoDigests 0}}')
+          echo "Published: $digest"
+          echo "### Published" >> "$GITHUB_STEP_SUMMARY"
+          echo "\`$digest\`" >> "$GITHUB_STEP_SUMMARY"

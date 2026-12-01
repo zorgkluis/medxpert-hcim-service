@@ -1,0 +1,26 @@
+{
+  "name": "medxpert-hcim-service",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Processing service of the medxpert PGO: loads @minvws/mgo-hcim unchanged and offers its display schemas over an internal HTTP interface.",
+  "license": "EUPL-1.2",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node src/main.js",
+    "test": "node --test test/test_*.js"
+  },
+  "dependencies": {
+    "@minvws/mgo-hcim": "0.1.3"
+  },
+  "overrides": {
+    "@minvws/mgo-fhir": "0.1.3",
+    "@minvws/mgo-hcim-parse": "0.1.3",
+    "@minvws/mgo-hcim-ui": "0.1.3",
+    "@minvws/mgo-intl": "0.1.3",
+    "@minvws/mgo-logging": "0.1.2",
+    "@minvws/mgo-utils": "0.1.4"
+  }
+}
