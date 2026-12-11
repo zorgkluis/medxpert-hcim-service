@@ -37,6 +37,18 @@ docker run --rm -p 127.0.0.1:8090:8080 medxpert-hcim-service
 
 Een versie wordt gepubliceerd op `ghcr.io/zorgkluis/medxpert-hcim-service` met een tag in de vorm `v0.1.0`, gelijk aan de versie in `package.json`.
 
+## De ophaaldienst en de testzorgaanbieder
+
+In de map `retrieval` staan de bouwbestanden voor nog drie images, voor story PGO-58 van de medxpert PGO: het ophalen bij een zorgaanbieder via de ophaaldienst van het ministerie.
+
+- `retrieval/dvp-proxy` bouwt de ophaaldienst [`minvws/nl-mgo-dvp-proxy`](https://github.com/minvws/nl-mgo-dvp-proxy) op commit `31366b494a0b70f7a901a9664ec187215ee63669` van 10 december 2026.
+- `retrieval/dva-mock` bouwt de openbare testzorgaanbieder [`minvws/nl-mgo-dva-mock`](https://github.com/minvws/nl-mgo-dva-mock) op commit `7eb0123e864d695edfbd48363d6998217861dcdf` van 10 december 2026. Die vervangt de besloten testzorgaanbieder die de compose van de ophaaldienst als submodule noemt. Hij levert verzonnen gegevens en is alleen voor ontwikkelen en testen.
+- `retrieval/certs` maakt met het script van de ophaaldienst de testcertificaten voor wederzijds TLS. Ook dit is alleen voor ontwikkelen en testen.
+
+De code van het ministerie staat niet in deze opslagplaats en wordt niet gewijzigd: de bouw haalt haar op de vastgezette commit op en neemt dezelfde bestanden over als de Dockerfile van het ministerie. Er zijn drie verschillen. Elk basisimage staat vast op versie en digest. De ophaaldienst maakt bij de eerste start zelf zijn sleutels, met het gereedschap van het ministerie, en overschrijft nooit een sleutel die van buiten is aangekoppeld. En de testzorgaanbieder start zonder de herlaadfunctie van de ontwikkelserver.
+
+`retrieval/test/run.sh` bouwt de drie images, start ze samen met redis en haalt via de ophaaldienst de patiënt van gegevensdienst 49 bij de testzorgaanbieder op. De pijplijn draait die test bij elk samenvoegverzoek. Een tag in de vorm `retrieval-v0.1.0`, gelijk aan `retrieval/VERSION`, publiceert de drie images op `ghcr.io/zorgkluis/medxpert-retrieval-certs`, `-dvp-proxy` en `-dva-mock`.
+
 ## Licentie
 
 European Union Public Licence 1.2 (EUPL 1.2), zie `LICENSE`. Het pakket van het ministerie staat onder dezelfde licentie.

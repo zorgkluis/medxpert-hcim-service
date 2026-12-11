@@ -1,0 +1,50 @@
+# Publishes the three retrieval images of story PGO-58 to ghcr.io, on a tag of
+# the form retrieval-v0.1.0 only. The tag must match retrieval/VERSION.
+#
+# The smoke test runs first, and the images it ran on are the ones pushed:
+# they are tagged, not built again.
+# The digests printed at the end are what deploy/compose in
+# zorgkluis/medxpert-pgo pins (SRS E100). No third party actions: the docker
+# command line only.
+
+name: publish-retrieval
+
+on:
+  push:
+    tags: ["retrieval-v*.*.*"]
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: The tag matches retrieval/VERSION
+        run: |
+          version=$(cat retrieval/VERSION)
+          if [ "retrieval-v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "tag $GITHUB_REF_NAME does not match retrieval/VERSION $version"; exit 1
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      - name: Smoke test of the retrieval images
+        run: retrieval/test/run.sh
+
+      - name: Build and push
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          echo "### Published" >> "$GITHUB_STEP_SUMMARY"
+          for part in certs dvp-proxy dva-mock; do
+            image=ghcr.io/zorgkluis/medxpert-retrieval-$part:$VERSION
+            docker tag "medxpert-retrieval-$part:test" "$image"
+            docker push "$image"
+            digest=$(docker image inspect "$image" --format '{{index .RepoDigests 0}}')
+            echo "Published: $digest"
+            echo "\`$digest\`" >> "$GITHUB_STEP_SUMMARY"
+          done
