@@ -23,3 +23,15 @@ jobs:
 
       - name: The service image builds
         run: docker build --tag medxpert-hcim-service:ci .
+
+  # The retrieval images of story PGO-58: the retrieval service and the test
+  # provider of the ministry, built from their public code at a pinned commit,
+  # and the test certificates. They are started together and one patient of
+  # data service 49 is fetched through the retrieval service (retrieval/test).
+  retrieval:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Smoke test of the retrieval images
+        run: retrieval/test/run.sh

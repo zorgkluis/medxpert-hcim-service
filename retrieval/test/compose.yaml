@@ -1,0 +1,44 @@
+# Smoke test of the three retrieval images together (story PGO-58): the test
+# certificates, the test provider and the retrieval service, plus redis, which
+# the retrieval service needs for its MedMij whitelist. Only for this test; the
+# PGO runs them from deploy/compose in zorgkluis/medxpert-pgo, pinned on digest.
+#
+# The images are the ones built from ../ under the tags below; see run.sh.
+
+name: medxpert-retrieval-test
+
+services:
+  certs:
+    image: medxpert-retrieval-certs:test
+    volumes:
+      - certs:/certs
+    restart: "no"
+
+  redis:
+    image: docker.io/library/redis:7.4.7-alpine@sha256:02f2cc4882f8bf87c79a220ac958f58c700bdec0dfb9b9ea61b62fb0e8f1bfcf
+
+  mock:
+    image: medxpert-retrieval-dva-mock:test
+    volumes:
+      - ./mock.conf:/src/app.conf:ro
+      - certs:/src/certs:ro
+    depends_on:
+      certs:
+        condition: service_completed_successfully
+
+  proxy:
+    image: medxpert-retrieval-dvp-proxy:test
+    volumes:
+      - ./proxy.conf:/app/app.conf:ro
+      - certs:/app/certs:ro
+      - ./smoke.py:/test/smoke.py:ro
+    depends_on:
+      certs:
+        condition: service_completed_successfully
+      redis:
+        condition: service_started
+      mock:
+        condition: service_started
+
+volumes:
+  certs:
