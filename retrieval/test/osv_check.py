@@ -40,14 +40,19 @@ def main() -> int:
     if len(results) != len(packages):
         print("FAIL: OSV.dev did not answer for every package")
         return 1
-    seen: set[str] = set()
+    if any("next_page_token" in result for result in results):
+        print("FAIL: OSV.dev has more advisories than fit in one answer; this list is not complete")
+        return 1
+    count = 0
     for (name, version), result in zip(packages, results):
+        seen: set[str] = set()
         for item in result.get("vulns", []):
             advisory = ask(f"vulns/{item['id']}")
             names = {item["id"], *advisory.get("aliases", [])}
             if names & seen:
                 continue
             seen |= names
+            count += 1
             severity = advisory.get("database_specific", {}).get("severity", "unknown")
             fixed = sorted(
                 {
@@ -61,8 +66,8 @@ def main() -> int:
                 }
             )
             print(f"{name} {version} {item['id']} {severity} fixed in {fixed or 'no version'}: {advisory.get('summary', '')}")
-    print(f"{image}: {len(packages)} packages checked, {len(seen) and 'advisories found' or 'no advisories'}")
-    return 1 if seen else 0
+    print(f"{image}: {len(packages)} packages checked, {count} advisories")
+    return 1 if count else 0
 
 
 if __name__ == "__main__":
