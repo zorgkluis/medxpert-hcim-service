@@ -32,6 +32,7 @@ services:
       - ./proxy.conf:/app/app.conf:ro
       - certs:/app/certs:ro
       - ./smoke.py:/test/smoke.py:ro
+      - ./services.py:/test/services.py:ro
     depends_on:
       certs:
         condition: service_completed_successfully
