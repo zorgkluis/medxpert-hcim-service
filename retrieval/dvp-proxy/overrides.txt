@@ -1,0 +1,22 @@
+# The package versions medxpert forces on the retrieval service of the ministry
+# (story PGO-135, decision BES-546). This is the only list we edit by hand;
+# lock.sh turns it into requirements.lock and requirements-test.lock.
+#
+# uv applies these in place of every version range upstream asks for, also the
+# ranges in packages of upstream. The files of upstream stay unchanged.
+# Remove a line as soon as upstream itself is at or past that version.
+
+# Six packages with known vulnerabilities in OSV.dev at upstream commit 31366b4.
+anyio==4.16.0
+certifi==2026.11.20
+opentelemetry-api==1.46.2
+pyjwt==2.15.1
+starlette==1.11.2
+urllib3==2.8.1
+
+# Needed for the lines above, not vulnerable themselves. Upstream asks for
+# fastapi <0.130 (also in nl-mgo-package-healthchecker), which cannot run on a
+# fixed starlette; and for opentelemetry-instrumentation-fastapi ==0.65b0,
+# which belongs to the vulnerable opentelemetry-api 1.44.0.
+fastapi==0.170.3
+opentelemetry-instrumentation-fastapi==0.67b2

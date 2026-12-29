@@ -28,10 +28,12 @@ jobs:
   # provider of the ministry, built from their public code at a pinned commit,
   # and the test certificates. They are started together and one patient of
   # data service 49 is fetched through the retrieval service (retrieval/test).
+  # run.sh first runs the tests of the ministry on the environment of the
+  # retrieval image, because its packages are ours (story PGO-135).
   retrieval:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - name: Smoke test of the retrieval images
+      - name: Tests of the ministry and smoke test of the retrieval images
         run: retrieval/test/run.sh
