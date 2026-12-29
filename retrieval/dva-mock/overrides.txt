@@ -1,0 +1,21 @@
+# The package versions medxpert forces on the test provider of the ministry
+# (work list 8.361, in line with decision BES-546). This is the only list we
+# edit by hand; lock.sh turns it into requirements.lock and
+# requirements-test.lock.
+#
+# uv applies these in place of every version range upstream asks for. The files
+# of upstream stay unchanged. Remove a line as soon as upstream itself is at or
+# past that version.
+
+# Five packages with known vulnerabilities in OSV.dev at upstream commit 7eb0123.
+# One advisory in pillow has no fixed version yet (GHSA-rr9w-vmjp-9cg9, moderate,
+# in ImageMath, which the code of the test provider does not import).
+anyio==4.16.0
+certifi==2026.11.20
+opentelemetry-api==1.46.2
+pillow==13.0.0
+urllib3==2.8.1
+
+# Needed for the lines above, not vulnerable itself: upstream asks for ==0.65b0,
+# which belongs to the vulnerable opentelemetry-api 1.44.0.
+opentelemetry-instrumentation-fastapi==0.67b2

@@ -45,16 +45,20 @@ In de map `retrieval` staan de bouwbestanden voor nog drie images, voor story PG
 - `retrieval/dva-mock` bouwt de openbare testzorgaanbieder [`minvws/nl-mgo-dva-mock`](https://github.com/minvws/nl-mgo-dva-mock) op commit `7eb0123e864d695edfbd48363d6998217861dcdf` van 10 december 2026. Die vervangt de besloten testzorgaanbieder die de compose van de ophaaldienst als submodule noemt. Hij levert verzonnen gegevens en is alleen voor ontwikkelen en testen.
 - `retrieval/certs` maakt met het script van de ophaaldienst de testcertificaten voor wederzijds TLS. Ook dit is alleen voor ontwikkelen en testen.
 
-De code van het ministerie staat niet in deze opslagplaats en wordt niet gewijzigd: de bouw haalt haar op de vastgezette commit op en neemt dezelfde bestanden over als de Dockerfile van het ministerie. Er zijn vier verschillen. Elk basisimage staat vast op versie en digest. De ophaaldienst draait op onze eigen lijst van pakketversies (zie hieronder). De ophaaldienst maakt bij de eerste start zelf zijn sleutels, met het gereedschap van het ministerie, en overschrijft nooit een sleutel die van buiten is aangekoppeld. En de testzorgaanbieder start zonder de herlaadfunctie van de ontwikkelserver.
+De code van het ministerie staat niet in deze opslagplaats en wordt niet gewijzigd: de bouw haalt haar op de vastgezette commit op en neemt dezelfde bestanden over als de Dockerfile van het ministerie. Er zijn vier verschillen. Elk basisimage staat vast op versie en digest. De ophaaldienst en de testzorgaanbieder draaien op onze eigen lijst van pakketversies (zie hieronder). De ophaaldienst maakt bij de eerste start zelf zijn sleutels, met het gereedschap van het ministerie, en overschrijft nooit een sleutel die van buiten is aangekoppeld. En de testzorgaanbieder start zonder de herlaadfunctie van de ontwikkelserver.
 
-`retrieval/test/run.sh` bouwt de drie images, draait de tests van het ministerie op de omgeving van de ophaaldienst, start de images samen met redis en haalt via de ophaaldienst de patiënt van gegevensdienst 49 bij de testzorgaanbieder op. Daarna haalt `retrieval/test/services.py` alles op wat de testzorgaanbieder heeft: alle zoekvragen van alle gegevensdiensten, de documenten en de beelden, en vergelijkt die met de testgegevens. De pijplijn draait die test bij elk samenvoegverzoek. Een tag in de vorm `retrieval-v0.1.0`, gelijk aan `retrieval/VERSION`, publiceert de drie images op `ghcr.io/zorgkluis/medxpert-retrieval-certs`, `-dvp-proxy` en `-dva-mock`.
+`retrieval/test/run.sh` bouwt de drie images, draait de tests van het ministerie op de omgeving van de ophaaldienst en van de testzorgaanbieder, start de images samen met Valkey en haalt via de ophaaldienst de patiënt van gegevensdienst 49 bij de testzorgaanbieder op. `retrieval/test/whitelist.py` controleert dat de lijst van MedMij met toegestane adressen op Valkey werkt. Daarna haalt `retrieval/test/services.py` alles op wat de testzorgaanbieder heeft: alle zoekvragen van alle gegevensdiensten, de documenten en de beelden, en vergelijkt die met de testgegevens. De pijplijn draait die test bij elk samenvoegverzoek. Een tag in de vorm `retrieval-v0.1.0`, gelijk aan `retrieval/VERSION`, publiceert de drie images op `ghcr.io/zorgkluis/medxpert-retrieval-certs`, `-dvp-proxy` en `-dva-mock`.
 
-### De pakketversies van de ophaaldienst
+[Valkey](https://valkey.io) is de open afsplitsing van redis, onder de licentie BSD 3-Clause. De ophaaldienst bewaart er de lijst van MedMij in. De code van het ministerie praat ermee zoals met redis; daarom heet het onderdeel in de configuratie nog `[redis]`.
 
-Het lockbestand van het ministerie bevat pakketten met bekende kwetsbaarheden. Daarom bepalen wij de versies zelf (story PGO-135, besluit BES-546); de code van het ministerie blijft ongewijzigd.
+### De pakketversies van de ophaaldienst en de testzorgaanbieder
 
-- `retrieval/dvp-proxy/overrides.txt` is de lijst die wij met de hand bijhouden: de versies die wij afdwingen, met de reden. Zij gaat boven de versiegrenzen van het ministerie.
-- `retrieval/dvp-proxy/lock.sh` maakt daaruit `requirements.lock`, met elk pakket van het image, en `requirements-test.lock`, met de testhulpmiddelen erbij. Een pakket dat niet met onze lijst samenhangt, houdt de versie van het ministerie.
+De lockbestanden van het ministerie bevatten pakketten met bekende kwetsbaarheden. Daarom bepalen wij de versies zelf (story PGO-135, besluit BES-546, en werklijst 8.361 voor de testzorgaanbieder); de code van het ministerie blijft ongewijzigd.
+
+Beide mappen, `retrieval/dvp-proxy` en `retrieval/dva-mock`, hebben dezelfde bestanden:
+
+- `overrides.txt` is de lijst die wij met de hand bijhouden: de versies die wij afdwingen, met de reden. Zij gaat boven de versiegrenzen van het ministerie.
+- `lock.sh` maakt daaruit `requirements.lock`, met elk pakket van het image, en `requirements-test.lock`, met de testhulpmiddelen erbij. Een pakket dat niet met onze lijst samenhangt, houdt de versie van het ministerie.
 - `retrieval/test/osv_check.py <image>` vraagt het image welke pakketten erin zitten en legt ze naast OSV.dev.
 
 Is er een nieuwe kwetsbaarheid, pas dan `overrides.txt` aan, draai `lock.sh`, `run.sh` en `osv_check.py`, en verhoog `retrieval/VERSION`. Een kritieke lossen wij op binnen 7 dagen, een hoge binnen 30 dagen, de rest bij de volgende vrijgave.
